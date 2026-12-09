@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volleyball Technical & Tactical Analysis Dashboard - FIVB Standard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (XLSX) untuk Import & Export Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .tab-btn.active {
+            border-bottom-color: #2563eb;
+            color: #2563eb;
+            font-weight: 600;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 p-2 rounded-lg text-white">
+                    <i class="fa-solid fa-volleyball text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">VolleyStats Pro Tactical Analytics</h1>
+                    <p class="text-xs text-slate-400">Analisis Teknik, Durasi Set & Vektor Arah Serang (FIVB Metric)</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span id="headerAthleteBadge" class="bg-blue-900/60 text-blue-300 text-xs px-3 py-1.5 rounded-full border border-blue-700/50 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Atlet: SHENA (U-18 SRC Event)
+                </span>
+                <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 flex items-center gap-1 transition">
+                    <i class="fa-solid fa-print"></i> Cetak / PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200 shadow-sm sticky top-16 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav class="flex space-x-8 overflow-x-auto" aria-label="Tabs">
+                <button onclick="switchTab('inputTab')" id="btn-inputTab" class="tab-btn active border-b-2 border-transparent py-4 px-1 text-sm font-medium whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-table"></i> Input Data Match & Waktu
+                </button>
+                <button onclick="switchTab('courtTab')" id="btn-courtTab" class="tab-btn border-b-2 border-transparent py-4 px-1 text-sm font-medium text-slate-500 hover:text-slate-700 whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-map-location-dot"></i> Pemetaan Arah Serang (Court Vector Map)
+                </button>
+                <button onclick="switchTab('dashboardTab')" id="btn-dashboardTab" class="tab-btn border-b-2 border-transparent py-4 px-1 text-sm font-medium text-slate-500 hover:text-slate-700 whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line"></i> Grafik & Visualisasi
+                </button>
+                <button onclick="switchTab('journalsTab')" id="btn-journalsTab" class="tab-btn border-b-2 border-transparent py-4 px-1 text-sm font-medium text-slate-500 hover:text-slate-700 whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-book-bookmark"></i> Metodologi & Jurnal FIVB
+                </button>
+                <button onclick="switchTab('reportTab')" id="btn-reportTab" class="tab-btn border-b-2 border-transparent py-4 px-1 text-sm font-medium text-slate-500 hover:text-slate-700 whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-file-contract"></i> Evaluasi Pelatih
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Toast Notification Box (Pengganti alert) -->
+        <div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-xs font-medium">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+            <span id="toastMessage">Data berhasil diperbarui!</span>
+        </div>
+
+        <!-- TAB 1: INPUT DATA EXCEL & DURASI WAKTU -->
+        <div id="inputTab" class="tab-content space-y-6">
+            
+            <!-- IDENTITAS PERTANDINGAN & PENGATURAN SET -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-user text-blue-600"></i>
+                            Identitas Atlet & Pengaturan Pertandingan
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Sesuaikan nama atlet/tim, turnamen, dan jumlah set pertandingan (3 hingga 5 set).
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="addNewSet()" id="btnAddSet" class="px-3 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg border border-indigo-200 font-semibold transition flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i> Tambah Set (Maks 5)
+                        </button>
+                        <button onclick="clearAllData()" class="px-3 py-1.5 text-xs bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg border border-rose-200 font-medium transition flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i> Kosongkan (0)
+                        </button>
+                        <button onclick="resetToDefaultData()" class="px-3 py-1.5 text-xs bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg border border-slate-300 transition flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> Reset Data Shena
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Match Metadata Inputs -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nama Pemain / Tim</label>
+                        <input type="text" id="metaPlayerName" value="SHENA" oninput="updateMatchMeta()" class="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Kategori Usia / Kelas</label>
+                        <input type="text" id="metaCategory" value="U-18 Putri" oninput="updateMatchMeta()" class="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nama Event / Turnamen</label>
+                        <input type="text" id="metaEventName" value="SRC Event" oninput="updateMatchMeta()" class="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABEL 1: DURASI WAKTU PER SET (DINAMIS SESUAI JUMLAH SET) -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-clock text-amber-500"></i> Durasi & Alokasi Waktu Per Set (Match Duration Tracker)
+                    </h3>
+                    <span class="text-xs font-semibold text-slate-500">Format Jam (HH:MM)</span>
+                </div>
+                <div id="setDurationCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Dynamic Set Duration Cards rendered by JS -->
+                </div>
+            </div>
+
+            <!-- PILIHAN METODE PENGINPUTAN DATA (3 SUB-MODES) -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- Mode Switcher Bar -->
+                <div class="bg-slate-100 p-3 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wider px-2">Pilih Metode Input:</span>
+                    </div>
+                    <div class="grid grid-cols-3 w-full sm:w-auto gap-1.5 bg-slate-200/80 p-1 rounded-xl">
+                        <button type="button" onclick="switchInputMode('liveMode')" id="btnMode-liveMode" class="input-mode-btn px-3 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+                            <i class="fa-solid fa-hand-pointer text-amber-500"></i> 1. Live Tally (Lapangan)
+                        </button>
+                        <button type="button" onclick="switchInputMode('excelMode')" id="btnMode-excelMode" class="input-mode-btn px-3 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow-sm">
+                            <i class="fa-solid fa-table-cells text-emerald-600"></i> 2. Tabel Spreadsheet
+                        </button>
+                        <button type="button" onclick="switchInputMode('fileMode')" id="btnMode-fileMode" class="input-mode-btn px-3 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+                            <i class="fa-solid fa-file-import text-indigo-600"></i> 3. Import / Export Excel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-MODE A: LIVE TALLY (COURTSIDE QUICK-TAP) -->
+                <div id="mode-liveMode" class="input-mode-panel hidden p-5 space-y-5">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-blue-50/70 p-4 rounded-xl border border-blue-200">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-stopwatch text-blue-600"></i> Mode Input Cepat Pinggir Lapangan (Live Courtside Tally)
+                            </h3>
+                            <p class="text-xs text-slate-600 mt-0.5">Pilih Set yang sedang berlangsung, lalu ketuk tombol <strong>+1 DAPET</strong> atau <strong>+1 GAGAL</strong> setiap bola selesai.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-between md:justify-end">
+                            <!-- Active Set Selector -->
+                            <div id="liveSetSelectorGroup" class="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-300 shadow-sm">
+                                <!-- Dynamic Set Buttons -->
+                            </div>
+                            <!-- Undo Button -->
+                            <button type="button" onclick="undoLastTally()" id="btnUndoTally" disabled class="px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-rotate-left"></i> Undo (<span id="undoCountBadge">0</span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Touch Cards Grid for Techniques -->
+                    <div id="liveTallyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Dynamic Quick-Tap Cards rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- SUB-MODE B: TABEL SPREADSHEET (EXCEL-STYLE GRID) -->
+                <div id="mode-excelMode" class="input-mode-panel space-y-0">
+                    <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                        <span class="text-xs text-slate-600 flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-to-square text-blue-600"></i> Klik angka pada sel untuk mengedit langsung seperti Microsoft Excel.
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="newTechNameInput" placeholder="Nama teknik baru (mis: Quick)..." class="text-xs px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <button type="button" onclick="addCustomTechnique()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1 transition">
+                                <i class="fa-solid fa-plus"></i> Tambah Teknik
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead id="matchDataTableHead" class="bg-slate-900 text-slate-200 text-xs uppercase tracking-wider">
+                                <!-- Dynamic Table Header rendered by JS -->
+                            </thead>
+                            <tbody id="matchDataTableBody" class="divide-y divide-slate-200 font-medium">
+                                <!-- Rows generated dynamically -->
+                            </tbody>
+                            <tfoot class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+                                <tr id="totalRow">
+                                    <!-- Dynamic Totals rendered by JS -->
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUB-MODE C: IMPORT & EXPORT FILE EXCEL / CSV -->
+                <div id="mode-fileMode" class="input-mode-panel hidden p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Import Box -->
+                        <div class="border-2 border-dashed border-blue-300 bg-blue-50/40 rounded-xl p-6 flex flex-col items-center justify-center text-center space-y-3">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-file-arrow-up"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800">Upload File Excel (.xlsx / .xls) atau CSV</h4>
+                                <p class="text-xs text-slate-500 mt-1 max-w-sm">
+                                    Unggah file rekapan pertandingan Anda. Sistem akan otomatis membaca kolom teknik dan angka per set.
+                                </p>
+                            </div>
+                            <label class="cursor-pointer px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-folder-open"></i> Pilih File Dari Perangkat
+                                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" onchange="handleExcelUpload(event)" class="hidden">
+                            </label>
+                            <span id="uploadFileNameStatus" class="text-[11px] text-slate-500 italic">Belum ada file dipilih</span>
+                        </div>
+
+                        <!-- Export & Template Box -->
+                        <div class="border border-slate-200 bg-slate-50 rounded-xl p-6 flex flex-col justify-between space-y-4">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-file-excel text-emerald-600"></i> Download Template & Export Laporan Excel
+                                </h4>
+                                <p class="text-xs text-slate-600 mt-1">
+                                    Gunakan template resmi agar format kolom sesuai standar FIVB, atau unduh hasil analisis saat ini ke file Excel/CSV.
+                                </p>
+                            </div>
+                            <div class="space-y-2.5">
+                                <button type="button" onclick="downloadExcelTemplate()" class="w-full py-2.5 px-4 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center justify-between transition">
+                                    <span class="flex items-center gap-2"><i class="fa-solid fa-download text-blue-600"></i> Download Template Kosong (.xlsx)</span>
+                                    <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded">Format Standar</span>
+                                </button>
+                                <button type="button" onclick="exportCurrentDataToExcel()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-between shadow-sm transition">
+                                    <span class="flex items-center gap-2"><i class="fa-solid fa-file-export"></i> Export Hasil Analisis Lengkap (.xlsx)</span>
+                                    <span class="text-[10px] bg-emerald-800 px-2 py-0.5 rounded">Data + Waktu</span>
+                                </button>
+                                <button type="button" onclick="exportCurrentDataToCSV()" class="w-full py-2 px-4 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition">
+                                    <i class="fa-solid fa-file-csv"></i> Export Format CSV (.csv)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-500 uppercase font-semibold">Total Percobaan</p>
+                        <h3 id="kpi-total-attempts" class="text-xl font-bold text-slate-900 mt-1">0</h3>
+                    </div>
+                    <div class="p-2.5 bg-blue-50 text-blue-600 rounded-lg">
+                        <i class="fa-solid fa-bullseye text-lg"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-500 uppercase font-semibold">Total Berhasil</p>
+                        <h3 id="kpi-total-success" class="text-xl font-bold text-emerald-600 mt-1">0</h3>
+                    </div>
+                    <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <i class="fa-solid fa-circle-check text-lg"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-500 uppercase font-semibold">Total Error</p>
+                        <h3 id="kpi-total-error" class="text-xl font-bold text-rose-600 mt-1">0</h3>
+                    </div>
+                    <div class="p-2.5 bg-rose-50 text-rose-600 rounded-lg">
+                        <i class="fa-solid fa-circle-xmark text-lg"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-500 uppercase font-semibold">Total Waktu Game</p>
+                        <h3 id="kpi-total-time" class="text-xl font-bold text-amber-600 mt-1">91 mnt</h3>
+                    </div>
+                    <div class="p-2.5 bg-amber-50 text-amber-600 rounded-lg">
+                        <i class="fa-solid fa-hourglass-half text-lg"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] text-slate-500 uppercase font-semibold">Efisiensi (FIVB)</p>
+                        <h3 id="kpi-efficiency-index" class="text-xl font-bold text-indigo-600 mt-1">0.00</h3>
+                    </div>
+                    <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                        <i class="fa-solid fa-square-root-variable text-lg"></i>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 2: PEMETAAN LAPANGAN & VEKTOR ARAH SERANG (FIVB COURT MAP) -->
+        <div id="courtTab" class="tab-content hidden space-y-6">
+            
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-vector-square text-blue-600"></i>
+                        Vektor Arah Serang & Servis (FIVB Tactical Court Map)
+                    </h2>
+                    <p class="text-xs text-slate-500">
+                        Visualisasi taktis arah pukulan bola dari zona asal ke zona lapangan lawan berdasarkan acuan jurnal Palao et al. & Costa et al.
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="clearShotVectors()" class="px-3 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300">
+                        <i class="fa-solid fa-eraser"></i> Hapus Vektor
+                    </button>
+                    <button onclick="addRandomShot()" class="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium shadow-sm">
+                        <i class="fa-solid fa-plus"></i> Simulation Shot
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Court Visualization Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Left: Interactive Court Canvas (2/3 width on large screens) -->
+                <div class="lg:col-span-2 bg-slate-900 p-4 rounded-xl shadow-lg border border-slate-800 flex flex-col items-center">
+                    <div class="w-full flex justify-between items-center mb-2 px-2 text-xs text-slate-400">
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-shield-halved text-blue-400"></i> LAPANGAN TIM SHENA (BELAKANG/SETTER)</span>
+                        <span class="text-amber-400 font-bold">NET TINGGI 2.24m / 2.43m</span>
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-crosshairs text-rose-400"></i> AREA TARGET LAWAN (FRONT/BACK)</span>
+                    </div>
+
+                    <!-- SVG Volleyball Court Canvas -->
+                    <div class="relative w-full max-w-2xl bg-amber-700 p-3 rounded-lg border-4 border-slate-800 shadow-2xl">
+                        <!-- Outer Free Zone -->
+                        <div class="relative w-full aspect-[2/1] bg-orange-500 border-4 border-white overflow-hidden rounded">
+                            
+                            <!-- Net Line in Center -->
+                            <div class="absolute top-0 bottom-0 left-1/2 w-1.5 bg-slate-900 z-30 transform -translate-x-1/2 flex flex-col justify-between items-center py-1">
+                                <div class="w-3 h-3 rounded-full bg-slate-200 border border-slate-900"></div>
+                                <div class="w-2 h-full bg-white opacity-80 border-x border-slate-600"></div>
+                                <div class="w-3 h-3 rounded-full bg-slate-200 border border-slate-900"></div>
+                            </div>
+
+                            <!-- Attack Lines (3 Meter Line) Left Side -->
+                            <div class="absolute top-0 bottom-0 left-[33.33%] w-1 bg-white z-10 opacity-90"></div>
+                            <!-- Attack Lines (3 Meter Line) Right Side -->
+                            <div class="absolute top-0 bottom-0 right-[33.33%] w-1 bg-white z-10 opacity-90"></div>
+
+                            <!-- Zone Numbers Overlay (FIVB Standard Rotation Zones) -->
+                            <!-- Team Side (Left) -->
+                            <div class="absolute left-[5%] top-[15%] text-xs font-bold text-white/50 pointer-events-none">Zona 5</div>
+                            <div class="absolute left-[5%] top-[45%] text-xs font-bold text-white/50 pointer-events-none">Zona 6</div>
+                            <div class="absolute left-[5%] top-[75%] text-xs font-bold text-white/50 pointer-events-none">Zona 1</div>
+                            <div class="absolute left-[22%] top-[15%] text-xs font-bold text-white/50 pointer-events-none">Zona 4</div>
+                            <div class="absolute left-[22%] top-[45%] text-xs font-bold text-white/50 pointer-events-none">Zona 3</div>
+                            <div class="absolute left-[22%] top-[75%] text-xs font-bold text-white/50 pointer-events-none">Zona 2</div>
+
+                            <!-- Opponent Side (Right) -->
+                            <div class="absolute right-[22%] top-[15%] text-xs font-bold text-white/50 pointer-events-none">Zona 2</div>
+                            <div class="absolute right-[22%] top-[45%] text-xs font-bold text-white/50 pointer-events-none">Zona 3</div>
+                            <div class="absolute right-[22%] top-[75%] text-xs font-bold text-white/50 pointer-events-none">Zona 4</div>
+                            <div class="absolute right-[5%] top-[15%] text-xs font-bold text-white/50 pointer-events-none">Zona 1</div>
+                            <div class="absolute right-[5%] top-[45%] text-xs font-bold text-white/50 pointer-events-none">Zona 6</div>
+                            <div class="absolute right-[5%] top-[75%] text-xs font-bold text-white/50 pointer-events-none">Zona 5</div>
+
+                            <!-- SVG Layer for Shot Vectors -->
+                            <svg id="courtSvgLayer" class="absolute inset-0 w-full h-full z-20 pointer-events-auto cursor-crosshair">
+                                <!-- Dynamic lines will be drawn here -->
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Court Legend -->
+                    <div class="flex items-center gap-6 mt-4 text-xs text-slate-300">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-1 bg-emerald-400 rounded-full inline-block"></span> Pukulan Berhasil (DAPET/Point)
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-1 bg-rose-500 rounded-full inline-block"></span> Pukulan Error (GAGAL/Out/Net)
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full border border-amber-300 bg-amber-400/30"></span> Posisi Asal Pukul
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Tactical Control Panel -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-blue-600"></i> Controller Vektor Serangan
+                    </h3>
+
+                    <!-- Type of Shot -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-slate-700">Filter / Pilih Set:</label>
+                        <select id="vectorSetFilter" onchange="renderCourtVectors()" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700">
+                            <option value="ALL">Semua Set (All Sets)</option>
+                            <option value="1">Set 1</option>
+                            <option value="2">Set 2</option>
+                            <option value="3">Set 3</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-slate-700">Tipe Aksi Teknik:</label>
+                        <select id="vectorTechType" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="Smash">Smash / Attack Spike</option>
+                            <option value="Servis">Servis / Serve Vector</option>
+                            <option value="Tip">Tip / Placement Ball</option>
+                        </select>
+                    </div>
+
+                    <!-- Origin Zone -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-slate-700">Zona Asal Pukulan (Origin):</label>
+                        <select id="vectorOriginZone" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="Z4">Zona 4 (Left Front Spike)</option>
+                            <option value="Z3">Zona 3 (Middle Quick Spike)</option>
+                            <option value="Z2">Zona 2 (Right Front Spike)</option>
+                            <option value="Z1">Zona 1 (Right Back Serve/Pipe)</option>
+                            <option value="Z6">Zona 6 (Middle Back Pipe)</option>
+                            <option value="Z5">Zona 5 (Left Back Serve)</option>
+                        </select>
+                    </div>
+
+                    <!-- Target Direction Patterns (Journal FIVB acuan) -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-slate-700">Arah Vektor & Target Zona:</label>
+                        <select id="vectorDirection" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="cross">Cross Court (Menyilang Panjang ke Z5/Z1)</option>
+                            <option value="sharp_cross">Sharp Cross (Menyilang Tajam 3m ke Z4/Z2)</option>
+                            <option value="line">Down The Line (Lurus Garis Pinggir)</option>
+                            <option value="short_drop">Short Drop / Tip (Samping Net Z3)</option>
+                        </select>
+                    </div>
+
+                    <!-- Origin Zone -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-slate-700">Zona Asal Pukulan (Origin):</label>
+                        <select id="vectorOriginZone" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="Z4">Zona 4 (Left Front Spike)</option>
+                            <option value="Z3">Zona 3 (Middle Quick Spike)</option>
+                            <option value="Z2">Zona 2 (Right Front Spike)</option>
+                            <option value="Z1">Zona 1 (Right Back Serve/Pipe)</option>
+                            <option value="Z6">Zona 6 (Middle Back Pipe)</option>
+                            <option value="Z5">Zona 5 (Left Back Serve)</option>
+                        </select>
+                    </div>
+
+                    <!-- Target Direction Patterns (Journal FIVB acuan) -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-slate-700">Arah Vektor Trajektori:</label>
+                        <select id="vectorDirection" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="cross">Cross Court (Serangan Menyilang Panjang)</option>
+                            <option value="sharp_cross">Sharp Cross (Menyilang Tajam 3m)</option>
+                            <option value="line">Down The Line (Lurus Garis Pinggir)</option>
+                            <option value="short_drop">Short Drop / Tip (Samping Net Opponent)</option>
+                        </select>
+                    </div>
+
+                    <!-- Result Status -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-slate-700">Hasil Eksekusi:</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="setShotStatus('DAPET')" id="btnStatusDapet" class="py-2 text-xs font-bold rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-700 flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-circle-check"></i> DAPET (✓)
+                            </button>
+                            <button type="button" onclick="setShotStatus('GAGAL')" id="btnStatusGagal" class="py-2 text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 text-slate-600 flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-circle-xmark"></i> GAGAL (✕)
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="drawShotVectorFromPanel()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-pen-ruler"></i> Plot Vektor ke Lapangan
+                    </button>
+
+                    <!-- Shot Log Table -->
+                    <div class="pt-2 border-t border-slate-200">
+                        <h4 class="text-xs font-bold text-slate-700 mb-2">Riwayat Vektor Tergambar:</h4>
+                        <div class="max-h-36 overflow-y-auto space-y-1 text-[11px]" id="shotVectorLog">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- TAB 3: GRAFIK & VISUALISASI -->
+        <div id="dashboardTab" class="tab-content hidden space-y-6">
+            
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Visualisasi Performa & Komparasi Teknik</h2>
+                    <p class="text-xs text-slate-500">Pengamatan visual grafik tingkat keberhasilan, rasio kesalahan, dan tren performa per set.</p>
+                </div>
+                <div class="text-xs bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200">
+                    <i class="fa-solid fa-circle-info text-blue-500 mr-1"></i> Data diperbarui secara real-time.
+                </div>
+            </div>
+
+            <!-- Charts Grid 1 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Chart 1: Bar Chart Dapet vs Gagal -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-column text-blue-600"></i>
+                            Perbandingan Dapet vs Gagal per Teknik
+                        </h3>
+                    </div>
+                    <div class="h-72">
+                        <canvas id="barChartTechnique"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Radar Chart Technical Profile -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-emerald-600"></i>
+                            Profil Keseimbangan Teknik (% Success Rate)
+                        </h3>
+                    </div>
+                    <div class="h-72">
+                        <canvas id="radarChartSkill"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid 2 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Chart 3: Trend per Set -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-indigo-600"></i>
+                            Tren Keberhasilan per Set (Set 1 - Set 3)
+                        </h3>
+                    </div>
+                    <div class="h-72">
+                        <canvas id="lineChartSetTrend"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 4: Efficiency Index -->
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-amber-600"></i>
+                            Indeks Efisiensi Teknik (FIVB Rating Standard)
+                        </h3>
+                    </div>
+                    <div class="h-72">
+                        <canvas id="efficiencyIndexChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 4: METODOLOGI & JURNAL FIVB -->
+        <div id="journalsTab" class="tab-content hidden space-y-6">
+            
+            <div class="bg-gradient-to-r from-slate-900 to-blue-900 text-white p-6 rounded-xl shadow-md">
+                <div class="max-w-3xl">
+                    <span class="bg-blue-500/30 text-blue-200 text-xs px-2.5 py-1 rounded-full uppercase tracking-wider font-semibold border border-blue-400/30">Scientific & Tactical Methodology</span>
+                    <h2 class="text-xl font-bold mt-2">Dasar Teori & Metodologi Evaluasi Statistik Bola Voli FIVB</h2>
+                    <p class="text-slate-300 text-sm mt-1 leading-relaxed">
+                        Aplikasi ini menggunakan sistem evaluasi kinerja taktis standar <strong>FIVB (Fédération Internationale de Volleyball)</strong> dan pemetaan vektor arah serangan dari jurnal ilmiah olahraga internasional.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Recommended Journals Reference Section -->
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2 border-b border-slate-200 pb-3">
+                    <i class="fa-solid fa-book text-emerald-600"></i>
+                    Rekomendasi Jurnal Ilmial Acuan Evaluasi & Vektor Serang
+                </h3>
+                
+                <div class="space-y-4 text-xs">
+                    
+                    <!-- Journal Item 1 -->
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="flex justify-between items-start">
+                            <span class="font-bold text-slate-900 text-sm">1. Palao, J. M., Santos, J. A., & Ureña, A. (2004). "Effect of the level of efficacy of terminal actions on winning in volleyball."</span>
+                            <span class="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded font-semibold">Journal of Human Kinetics</span>
+                        </div>
+                        <p class="text-slate-600 mt-1 italic">Journal of Human Kinetics, vol. 12, pp. 85-97.</p>
+                        <p class="text-slate-700 mt-2">
+                            <strong>Signifikansi Taktis:</strong> Membuktikan bahwa pemetaan zona arah serang (down the line vs cross court) dan tingkat efisiensi terminal aksi (Smash & Servis) memiliki korelasi tertinggi (&gt;75%) terhadap kemenangan set.
+                        </p>
+                    </div>
+
+                    <!-- Journal Item 2 -->
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="flex justify-between items-start">
+                            <span class="font-bold text-slate-900 text-sm">2. Costa, G. D., et al. (2016). "Serve and Attack Directional Patterns in High-Level Volleyball."</span>
+                            <span class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded font-semibold">International Journal of Performance Analysis</span>
+                        </div>
+                        <p class="text-slate-600 mt-1 italic">International Journal of Performance Analysis in Sport, 16(1), 112-123.</p>
+                        <p class="text-slate-700 mt-2">
+                            <strong>Signifikansi Vektor Field:</strong> Menjadi acuan dasar pembuatan modul fitur *Court Attack Vector Diagram* pada aplikasi ini, di mana serangan diagonal dari Zona 4 ke Zona 4/5 lawan memiliki persentase mendarat poin tertinggi.
+                        </p>
+                    </div>
+
+                    <!-- Journal Item 3 -->
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="flex justify-between items-start">
+                            <span class="font-bold text-slate-900 text-sm">3. Coleman, J. (2002). "A System for Evaluating Volleyball Performance."</span>
+                            <span class="bg-indigo-100 text-indigo-800 text-[10px] px-2 py-0.5 rounded font-semibold">USA Volleyball Technical Manual</span>
+                        </div>
+                        <p class="text-slate-600 mt-1 italic">USA Volleyball Technical Coaching Manual, Colorado Springs.</p>
+                        <p class="text-slate-700 mt-2">
+                            <strong>Signifikansi Rumus:</strong> Menyediakan formula perhitungan *Efficiency Index = (Success - Error) / Attempts* yang dipakai pada aplikasi ini.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 5: RINGKASAN EVALUASI COACH -->
+        <div id="reportTab" class="tab-content hidden space-y-6">
+            
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-6">
+                
+                <div class="flex flex-col md:flex-row justify-between items-start border-b border-slate-200 pb-4 gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">LAPORAN EVALUASI TEKNIK & DURASI PERTANDINGAN</h2>
+                        <p class="text-xs text-slate-500">Event: SRC U-18 | Subjek Evaluasi: Shena</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-md border font-mono">
+                            Tanggal Analisis: <span id="reportDate"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Strategic Summary Box -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+                        <div class="text-xs text-emerald-800 font-bold uppercase flex items-center gap-1">
+                            <i class="fa-solid fa-thumbs-up"></i> Teknik Terbaik
+                        </div>
+                        <div id="bestTechniqueText" class="text-base font-extrabold text-emerald-900 mt-1">-</div>
+                        <p class="text-[10px] text-emerald-700 mt-1">Keberhasilan tertinggi.</p>
+                    </div>
+
+                    <div class="bg-rose-50 border border-rose-200 rounded-lg p-4">
+                        <div class="text-xs text-rose-800 font-bold uppercase flex items-center gap-1">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Perlu Perbaikan
+                        </div>
+                        <div id="worstTechniqueText" class="text-base font-extrabold text-rose-900 mt-1">-</div>
+                        <p class="text-[10px] text-rose-700 mt-1">Efisiensi terendah.</p>
+                    </div>
+
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <div class="text-xs text-blue-800 font-bold uppercase flex items-center gap-1">
+                            <i class="fa-solid fa-chart-line"></i> Set Dominan
+                        </div>
+                        <div id="bestSetText" class="text-base font-extrabold text-blue-900 mt-1">-</div>
+                        <p class="text-[10px] text-blue-700 mt-1">Perolehan poin terbanyak.</p>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                        <div class="text-xs text-amber-800 font-bold uppercase flex items-center gap-1">
+                            <i class="fa-solid fa-clock"></i> Rata-rata Durasi Set
+                        </div>
+                        <div id="avgSetDurationText" class="text-base font-extrabold text-amber-900 mt-1">30.3 Menit</div>
+                        <p id="totalSetDurationSubtext" class="text-[10px] text-amber-700 mt-1">Total: 91 Menit (3 Set)</p>
+                    </div>
+                </div>
+
+                <!-- Detailed Breakdown Table -->
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Rincian Performa & Rekomendasi Pelatih</h3>
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-100 text-slate-700 uppercase">
+                                <tr>
+                                    <th class="p-3">Teknik</th>
+                                    <th class="p-3 text-center">Attempt</th>
+                                    <th class="p-3 text-center">Berhasil</th>
+                                    <th class="p-3 text-center">Gagal</th>
+                                    <th class="p-3 text-center">Success %</th>
+                                    <th class="p-3 text-center">Efisiensi</th>
+                                    <th class="p-3">Rekomendasi Latihan (Coach Note)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody" class="divide-y divide-slate-200">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Coach Notes Input Area -->
+                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-2">
+                    <label for="coachRemarks" class="block text-xs font-bold text-slate-700 uppercase">Catatan & Evaluasi Khusus Pelatih:</label>
+                    <textarea id="coachRemarks" rows="3" class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan instruksi fisik atau penguatan taktis zona lapangan..."></textarea>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Application JavaScript Engine -->
+    <script>
+        // Data Teknik Default Shena (Mendukung hingga 5 Set secara dinamis)
+        const defaultData = [
+            { name: "Servis",  sets: [{ d: 11, g: 0 }, { d: 1, g: 1 }, { d: 1, g: 1 }] },
+            { name: "Defend",  sets: [{ d: 2,  g: 2 }, { d: 1, g: 4 }, { d: 0, g: 2 }] },
+            { name: "Receive", sets: [{ d: 3,  g: 4 }, { d: 3, g: 6 }, { d: 3, g: 1 }] },
+            { name: "Blok",    sets: [{ d: 1,  g: 1 }, { d: 0, g: 0 }, { d: 0, g: 0 }] },
+            { name: "Tip",     sets: [{ d: 0,  g: 0 }, { d: 1, g: 0 }, { d: 0, g: 0 }] },
+            { name: "Smash",   sets: [{ d: 0,  g: 1 }, { d: 0, g: 1 }, { d: 0, g: 1 }] }
+        ];
+
+        const defaultSetTimes = [
+            { start: "12:05", end: "12:52" },
+            { start: "12:55", end: "13:20" },
+            { start: "13:25", end: "13:44" }
+        ];
+
+        let numSets = 3;
+        let activeLiveSet = 0; // 0-indexed (Set 1)
+        let tallyHistory = []; // Stack untuk fitur Undo pada Live Tally
+        let matchData = JSON.parse(JSON.stringify(defaultData));
+        let setTimes = JSON.parse(JSON.stringify(defaultSetTimes));
+
+        // State Vektor Serangan Lapangan
+        let currentShotStatus = 'DAPET';
+        let shotVectors = [
+            { id: 1, set: 1, tech: 'Servis', from: 'Z1', toX: 85, toY: 25, status: 'DAPET' },
+            { id: 2, set: 1, tech: 'Smash', from: 'Z4', toX: 75, toY: 80, status: 'DAPET' },
+            { id: 3, set: 2, tech: 'Smash', from: 'Z2', toX: 95, toY: 10, status: 'GAGAL' }
+        ];
+
+        // Chart Instance Variables
+        let barChart = null;
+        let radarChart = null;
+        let lineChart = null;
+        let efficiencyChart = null;
+
+        // Init App On Window Load
+        window.onload = function() {
+            document.getElementById('reportDate').innerText = new Date().toLocaleDateString('id-ID', {
+                year: 'numeric', month: 'long', day: 'numeric'
+            });
+            renderSetDurationCards();
+            renderAllInputViews();
+            calculateTimeDurations();
+            calculateAll();
+            renderCourtVectors();
+        };
+
+        // Toast Notification Helper
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toastNotification');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastMessage');
+            text.innerText = msg;
+            icon.className = isError
+                ? "fa-solid fa-circle-exclamation text-rose-400 text-base"
+                : "fa-solid fa-circle-check text-emerald-400 text-base";
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        // Update Match Metadata Header & Report
+        function updateMatchMeta() {
+            const player = document.getElementById('metaPlayerName').value || 'ATLET';
+            const cat = document.getElementById('metaCategory').value || '';
+            const ev = document.getElementById('metaEventName').value || '';
+            document.getElementById('headerAthleteBadge').innerHTML = `
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Atlet: ${player.toUpperCase()} (${cat} - ${ev})
+            `;
+            const reportSub = document.querySelector('#reportTab p.text-xs.text-slate-500');
+            if (reportSub) {
+                reportSub.innerText = `Event: ${ev} (${cat}) | Subjek Evaluasi: ${player}`;
+            }
+        }
+
+        // Switch Between 3 Input Sub-Modes
+        function switchInputMode(modeId) {
+            document.querySelectorAll('.input-mode-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.input-mode-btn').forEach(b => {
+                b.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
+                b.classList.add('text-slate-600');
+            });
+
+            document.getElementById('mode-' + modeId).classList.remove('hidden');
+            const activeBtn = document.getElementById('btnMode-' + modeId);
+            activeBtn.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+
+            if (modeId === 'liveMode') renderLiveTallyView();
+            if (modeId === 'excelMode') renderInputTable();
+        }
+
+        // Add New Set (up to 5 Sets)
+        function addNewSet() {
+            if (numSets >= 5) {
+                showToast("Maksimal jumlah set pertandingan bola voli adalah 5 Set.", true);
+                return;
+            }
+            numSets++;
+            matchData.forEach(item => {
+                item.sets.push({ d: 0, g: 0 });
+            });
+            setTimes.push({ start: "14:00", end: "14:25" });
+
+            // Update Vector Set Filter dropdown
+            const filterSel = document.getElementById('vectorSetFilter');
+            if (filterSel) {
+                const opt = document.createElement('option');
+                opt.value = numSets;
+                opt.text = `Set ${numSets}`;
+                filterSel.appendChild(opt);
+            }
+
+            renderSetDurationCards();
+            renderAllInputViews();
+            calculateTimeDurations();
+            calculateAll();
+            showToast(`Set ${numSets} berhasil ditambahkan!`);
+        }
+
+        // Add Custom Technique Row
+        function addCustomTechnique() {
+            const input = document.getElementById('newTechNameInput');
+            const name = input.value.trim();
+            if (!name) {
+                showToast("Masukkan nama teknik terlebih dahulu.", true);
+                return;
+            }
+            const setsArr = Array.from({ length: numSets }, () => ({ d: 0, g: 0 }));
+            matchData.push({ name: name, sets: setsArr });
+            input.value = '';
+            renderAllInputViews();
+            calculateAll();
+            showToast(`Teknik "${name}" berhasil ditambahkan!`);
+        }
+
+        // Remove Technique Row
+        function removeTechnique(idx) {
+            if (matchData.length <= 1) {
+                showToast("Minimal harus ada 1 teknik gerak dalam tabel.", true);
+                return;
+            }
+            const removedName = matchData[idx].name;
+            matchData.splice(idx, 1);
+            renderAllInputViews();
+            calculateAll();
+            showToast(`Teknik "${removedName}" dihapus.`);
+        }
+
+        // Clear All Values to Zero
+        function clearAllData() {
+            matchData.forEach(item => {
+                item.sets.forEach(s => { s.d = 0; s.g = 0; });
+            });
+            tallyHistory = [];
+            updateUndoButton();
+            renderAllInputViews();
+            calculateAll();
+            showToast("Seluruh angka statistik dikosongkan menjadi 0.");
+        }
+
+        // Render Dynamic Set Duration Cards
+        function renderSetDurationCards() {
+            const container = document.getElementById('setDurationCardsContainer');
+            container.innerHTML = '';
+            setTimes.forEach((st, idx) => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2";
+                card.innerHTML = `
+                    <div class="flex justify-between items-center text-xs font-bold text-slate-700">
+                        <span>SET ${idx + 1}</span>
+                        <span id="dur-s${idx}-badge" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-[10px]">0 Menit</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <label class="block text-[10px] text-slate-500">Mulai:</label>
+                            <input type="text" value="${st.start}" onchange="updateSetTime(${idx}, 'start', this.value)" class="w-full text-center py-1 bg-white border border-slate-300 rounded font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500">Selesai:</label>
+                            <input type="text" value="${st.end}" onchange="updateSetTime(${idx}, 'end', this.value)" class="w-full text-center py-1 bg-white border border-slate-300 rounded font-mono">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function updateSetTime(idx, field, val) {
+            setTimes[idx][field] = val;
+            calculateTimeDurations();
+        }
+
+        // Render Both Live Tally & Spreadsheet Views
+        function renderAllInputViews() {
+            renderLiveTallyView();
+            renderInputTable();
+        }
+
+        // RENDER LIVE TALLY VIEW (COURTSIDE QUICK-TAP)
+        function renderLiveTallyView() {
+            // Set selector pills
+            const setGroup = document.getElementById('liveSetSelectorGroup');
+            setGroup.innerHTML = '';
+            for (let s = 0; s < numSets; s++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => { activeLiveSet = s; renderLiveTallyView(); };
+                btn.className = activeLiveSet === s
+                    ? "px-3 py-1.5 rounded-md text-xs font-extrabold bg-blue-600 text-white shadow-sm"
+                    : "px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100";
+                btn.innerText = `Set ${s + 1}`;
+                setGroup.appendChild(btn);
+            }
+
+            // Technique Touch Cards
+            const grid = document.getElementById('liveTallyGrid');
+            grid.innerHTML = '';
+
+            matchData.forEach((item, idx) => {
+                const curD = item.sets[activeLiveSet]?.d || 0;
+                const curG = item.sets[activeLiveSet]?.g || 0;
+                const totD = item.sets.reduce((acc, s) => acc + s.d, 0);
+                const totG = item.sets.reduce((acc, s) => acc + s.g, 0);
+                const totAtt = totD + totG;
+                const pct = totAtt > 0 ? ((totD / totAtt) * 100).toFixed(0) : 0;
+
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-blue-300 transition flex flex-col justify-between space-y-3";
+                card.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                        <div>
+                            <h4 class="font-extrabold text-slate-800 text-sm uppercase">${item.name}</h4>
+                            <span class="text-[11px] text-slate-500">Total Match: <strong>${totD}✓</strong> / <strong>${totG}✕</strong> (${pct}%)</span>
+                        </div>
+                        <span class="bg-blue-50 text-blue-700 text-[11px] font-bold px-2.5 py-1 rounded-full border border-blue-200">
+                            Set ${activeLiveSet + 1}: ${curD + curG}x
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <button type="button" onclick="recordLiveTally(${idx}, 'd')" class="py-3.5 px-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white rounded-xl font-extrabold text-sm shadow-sm transition flex flex-col items-center justify-center">
+                            <span class="text-lg leading-none">+1 DAPET</span>
+                            <span class="text-[11px] font-medium text-emerald-100 mt-1">Set ${activeLiveSet + 1}: ${curD}</span>
+                        </button>
+                        <button type="button" onclick="recordLiveTally(${idx}, 'g')" class="py-3.5 px-2 bg-rose-500 hover:bg-rose-600 active:scale-95 text-white rounded-xl font-extrabold text-sm shadow-sm transition flex flex-col items-center justify-center">
+                            <span class="text-lg leading-none">+1 GAGAL</span>
+                            <span class="text-[11px] font-medium text-rose-100 mt-1">Set ${activeLiveSet + 1}: ${curG}</span>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            updateUndoButton();
+        }
+
+        function recordLiveTally(techIdx, type) {
+            matchData[techIdx].sets[activeLiveSet][type]++;
+            tallyHistory.push({ techIdx, setIdx: activeLiveSet, type });
+            renderLiveTallyView();
+            renderInputTable();
+            calculateAll();
+        }
+
+        function undoLastTally() {
+            if (tallyHistory.length === 0) return;
+            const last = tallyHistory.pop();
+            if (matchData[last.techIdx] && matchData[last.techIdx].sets[last.setIdx][last.type] > 0) {
+                matchData[last.techIdx].sets[last.setIdx][last.type]--;
+            }
+            renderLiveTallyView();
+            renderInputTable();
+            calculateAll();
+            showToast("Input terakhir dibatalkan (Undo).");
+        }
+
+        function updateUndoButton() {
+            const btn = document.getElementById('btnUndoTally');
+            const badge = document.getElementById('undoCountBadge');
+            if (btn && badge) {
+                badge.innerText = tallyHistory.length;
+                btn.disabled = tallyHistory.length === 0;
+            }
+        }
+
+        // Switch Navigation Tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-blue-600');
+                btn.classList.add('text-slate-500');
+            });
+
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) targetTab.classList.remove('hidden');
+
+            const activeBtn = document.getElementById('btn-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'text-blue-600');
+                activeBtn.classList.remove('text-slate-500');
+            }
+
+            if (tabId === 'dashboardTab') updateCharts();
+            if (tabId === 'courtTab') renderCourtVectors();
+            if (tabId === 'reportTab') generateReportSummary();
+        }
+
+        // Render Data Input Table (Dynamic N-Sets Spreadsheet)
+        function renderInputTable() {
+            const thead = document.getElementById('matchDataTableHead');
+            const tbody = document.getElementById('matchDataTableBody');
+            const totalRow = document.getElementById('totalRow');
+
+            const setColors = ['bg-blue-900/50', 'bg-emerald-900/50', 'bg-amber-900/50', 'bg-purple-900/50', 'bg-cyan-900/50'];
+
+            // Build Dynamic Header
+            let topSetHeaders = '';
+            let subSetHeaders = '';
+            for (let s = 0; s < numSets; s++) {
+                topSetHeaders += `<th scope="col" class="py-3 px-4 font-semibold text-center ${setColors[s % setColors.length]}" colspan="2">SET ${s + 1}</th>`;
+                subSetHeaders += `
+                    <th scope="col" class="py-2 px-2 text-center text-emerald-400">Dapet (✓)</th>
+                    <th scope="col" class="py-2 px-2 text-center text-rose-400 border-r border-slate-700">Gagal (✕)</th>
+                `;
+            }
+
+            thead.innerHTML = `
+                <tr>
+                    <th scope="col" class="py-3 px-4 font-semibold sticky left-0 bg-slate-900 border-r border-slate-800 z-10">Teknik Gerak</th>
+                    ${topSetHeaders}
+                    <th scope="col" class="py-3 px-4 font-semibold text-center bg-indigo-900/50" colspan="4">TOTAL EVALUASI AKHIR</th>
+                    <th scope="col" class="py-3 px-2 font-semibold text-center bg-slate-900">Aksi</th>
+                </tr>
+                <tr class="bg-slate-800 text-slate-300 border-t border-slate-700 text-[11px]">
+                    <th scope="col" class="py-2 px-4 sticky left-0 bg-slate-800 border-r border-slate-700">Jenis Gerakan</th>
+                    ${subSetHeaders}
+                    <th scope="col" class="py-2 px-2 text-center bg-slate-850">Total Attempt</th>
+                    <th scope="col" class="py-2 px-2 text-center bg-slate-850">Total Dapet</th>
+                    <th scope="col" class="py-2 px-2 text-center bg-slate-850">Total Gagal</th>
+                    <th scope="col" class="py-2 px-2 text-center bg-slate-850 text-blue-300 font-bold">Success Rate (%)</th>
+                    <th scope="col" class="py-2 px-2 text-center bg-slate-850">Hapus</th>
+                </tr>
+            `;
+
+            // Build Body Rows
+            tbody.innerHTML = '';
+            matchData.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/50 hover:bg-slate-100/50';
+
+                let setInputsHtml = '';
+                for (let s = 0; s < numSets; s++) {
+                    const dVal = item.sets[s]?.d || 0;
+                    const gVal = item.sets[s]?.g || 0;
+                    setInputsHtml += `
+                        <td class="py-2 px-1 text-center">
+                            <input type="number" min="0" value="${dVal}" onchange="updateVal(${idx}, ${s}, 'd', this.value)" 
+                                   class="w-14 text-center py-1 bg-emerald-50 border border-emerald-300 rounded text-emerald-800 font-semibold text-xs">
+                        </td>
+                        <td class="py-2 px-1 text-center border-r border-slate-200">
+                            <input type="number" min="0" value="${gVal}" onchange="updateVal(${idx}, ${s}, 'g', this.value)" 
+                                   class="w-14 text-center py-1 bg-rose-50 border border-rose-300 rounded text-rose-800 font-semibold text-xs">
+                        </td>
+                    `;
+                }
+
+                tr.innerHTML = `
+                    <td class="py-2.5 px-4 font-bold text-slate-800 sticky left-0 bg-white border-r border-slate-200">
+                        ${item.name}
+                    </td>
+                    ${setInputsHtml}
+                    <td id="tot-att-${idx}" class="py-2 px-2 text-center bg-slate-100 font-bold text-slate-700">0</td>
+                    <td id="tot-d-${idx}" class="py-2 px-2 text-center bg-emerald-50/50 font-bold text-emerald-700">0</td>
+                    <td id="tot-g-${idx}" class="py-2 px-2 text-center bg-rose-50/50 font-bold text-rose-700">0</td>
+                    <td id="tot-pct-${idx}" class="py-2 px-2 text-center bg-blue-50/50 font-extrabold text-blue-700">0%</td>
+                    <td class="py-2 px-2 text-center">
+                        <button type="button" onclick="removeTechnique(${idx})" title="Hapus teknik" class="text-slate-400 hover:text-rose-600 transition p-1">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Build Dynamic Footer Row
+            let footerSetCells = '';
+            for (let s = 0; s < numSets; s++) {
+                footerSetCells += `
+                    <td id="tot-s${s}-d" class="py-3 px-2 text-center text-emerald-700">0</td>
+                    <td id="tot-s${s}-g" class="py-3 px-2 text-center text-rose-700 border-r border-slate-300">0</td>
+                `;
+            }
+            totalRow.innerHTML = `
+                <td class="py-3 px-4 sticky left-0 bg-slate-100 border-r border-slate-300">TOTAL SELURUH TEKNIK</td>
+                ${footerSetCells}
+                <td id="tot-all-att" class="py-3 px-2 text-center">0</td>
+                <td id="tot-all-d" class="py-3 px-2 text-center text-emerald-700">0</td>
+                <td id="tot-all-g" class="py-3 px-2 text-center text-rose-700">0</td>
+                <td id="tot-all-pct" class="py-3 px-2 text-center text-blue-700 font-extrabold text-base">0%</td>
+                <td class="py-3 px-2"></td>
+            `;
+        }
+
+        // Calculate Set Time Durations
+        function calculateTimeDurations() {
+            const getMinutes = (start, end) => {
+                try {
+                    const [h1, m1] = start.split(':').map(Number);
+                    const [h2, m2] = end.split(':').map(Number);
+                    let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+                    return diff > 0 ? diff : 0;
+                } catch(e) { return 0; }
+            };
+
+            let totalTime = 0;
+            setTimes.forEach((st, idx) => {
+                const mins = getMinutes(st.start, st.end);
+                totalTime += mins;
+                const badge = document.getElementById(`dur-s${idx}-badge`);
+                if (badge) badge.innerText = `${mins} Menit`;
+            });
+
+            const avgTime = numSets > 0 ? (totalTime / numSets).toFixed(1) : "0.0";
+
+            document.getElementById('kpi-total-time').innerText = `${totalTime} mnt`;
+            document.getElementById('avgSetDurationText').innerText = `${avgTime} Menit`;
+            const subText = document.getElementById('totalSetDurationSubtext');
+            if (subText) subText.innerText = `Total: ${totalTime} Menit (${numSets} Set)`;
+        }
+
+        function updateVal(techIdx, setIdx, key, val) {
+            matchData[techIdx].sets[setIdx][key] = Math.max(0, parseInt(val) || 0);
+            calculateAll();
+        }
+
+        function resetToDefaultData() {
+            numSets = 3;
+            activeLiveSet = 0;
+            tallyHistory = [];
+            matchData = JSON.parse(JSON.stringify(defaultData));
+            setTimes = JSON.parse(JSON.stringify(defaultSetTimes));
+            document.getElementById('metaPlayerName').value = "SHENA";
+            document.getElementById('metaCategory').value = "U-18 Putri";
+            document.getElementById('metaEventName').value = "SRC Event";
+            updateMatchMeta();
+            renderSetDurationCards();
+            renderAllInputViews();
+            calculateTimeDurations();
+            calculateAll();
+            showToast("Data dikembalikan ke data awal Shena (U-18 SRC Event).");
+        }
+
+        // Master Calculate Function
+        function calculateAll() {
+            let setTotalsD = Array(numSets).fill(0);
+            let setTotalsG = Array(numSets).fill(0);
+            let totalAllAttempts = 0, totalAllSuccess = 0, totalAllError = 0;
+
+            matchData.forEach((item, i) => {
+                let totD = 0, totG = 0;
+                item.sets.forEach((sObj, sIdx) => {
+                    totD += sObj.d;
+                    totG += sObj.g;
+                    setTotalsD[sIdx] += sObj.d;
+                    setTotalsG[sIdx] += sObj.g;
+                });
+
+                const totAtt = totD + totG;
+                const pct = totAtt > 0 ? ((totD / totAtt) * 100).toFixed(1) : 0;
+
+                const elAtt = document.getElementById(`tot-att-${i}`);
+                const elD = document.getElementById(`tot-d-${i}`);
+                const elG = document.getElementById(`tot-g-${i}`);
+                const elPct = document.getElementById(`tot-pct-${i}`);
+
+                if (elAtt) elAtt.innerText = totAtt;
+                if (elD) elD.innerText = totD;
+                if (elG) elG.innerText = totG;
+                if (elPct) elPct.innerText = `${pct}%`;
+
+                totalAllSuccess += totD;
+                totalAllError += totG;
+                totalAllAttempts += totAtt;
+            });
+
+            for (let s = 0; s < numSets; s++) {
+                const elSD = document.getElementById(`tot-s${s}-d`);
+                const elSG = document.getElementById(`tot-s${s}-g`);
+                if (elSD) elSD.innerText = setTotalsD[s];
+                if (elSG) elSG.innerText = setTotalsG[s];
+            }
+
+            document.getElementById('tot-all-att').innerText = totalAllAttempts;
+            document.getElementById('tot-all-d').innerText = totalAllSuccess;
+            document.getElementById('tot-all-g').innerText = totalAllError;
+
+            const overallPct = totalAllAttempts > 0 ? ((totalAllSuccess / totalAllAttempts) * 100).toFixed(1) : 0;
+            document.getElementById('tot-all-pct').innerText = `${overallPct}%`;
+
+            document.getElementById('kpi-total-attempts').innerText = totalAllAttempts;
+            document.getElementById('kpi-total-success').innerText = totalAllSuccess;
+            document.getElementById('kpi-total-error').innerText = totalAllError;
+
+            const effIndex = totalAllAttempts > 0 ? ((totalAllSuccess - totalAllError) / totalAllAttempts).toFixed(2) : "0.00";
+            document.getElementById('kpi-efficiency-index').innerText = effIndex;
+
+            updateCharts();
+            generateReportSummary();
+        }
+
+        // EXCEL / CSV IMPORT & EXPORT ENGINE (SHEETJS)
+        function downloadExcelTemplate() {
+            const header = ["Teknik Gerak", "Set 1 Dapet", "Set 1 Gagal", "Set 2 Dapet", "Set 2 Gagal", "Set 3 Dapet", "Set 3 Gagal"];
+            const rows = [
+                ["Servis", 0, 0, 0, 0, 0, 0],
+                ["Defend", 0, 0, 0, 0, 0, 0],
+                ["Receive", 0, 0, 0, 0, 0, 0],
+                ["Blok", 0, 0, 0, 0, 0, 0],
+                ["Tip", 0, 0, 0, 0, 0, 0],
+                ["Smash", 0, 0, 0, 0, 0, 0]
+            ];
+            const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Template_Statistik_Voli");
+            XLSX.writeFile(wb, "Template_Analisis_Teknik_Voli.xlsx");
+            showToast("Template Excel (.xlsx) berhasil diunduh!");
+        }
+
+        function exportCurrentDataToExcel() {
+            const player = document.getElementById('metaPlayerName').value || 'Atlet';
+            const header = ["Teknik Gerak"];
+            for (let s = 0; s < numSets; s++) {
+                header.push(`Set ${s + 1} Dapet`, `Set ${s + 1} Gagal`);
+            }
+            header.push("Total Attempt", "Total Dapet", "Total Gagal", "Success Rate (%)", "Efisiensi FIVB");
+
+            const dataRows = matchData.map(item => {
+                const row = [item.name];
+                let totD = 0, totG = 0;
+                item.sets.forEach(s => {
+                    row.push(s.d, s.g);
+                    totD += s.d;
+                    totG += s.g;
+                });
+                const att = totD + totG;
+                const pct = att > 0 ? Number(((totD / att) * 100).toFixed(1)) : 0;
+                const eff = att > 0 ? Number(((totD - totG) / att).toFixed(2)) : 0;
+                row.push(att, totD, totG, pct, eff);
+                return row;
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet([header, ...dataRows]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Hasil_Analisis");
+            XLSX.writeFile(wb, `Analisis_Teknik_${player.replace(/\s+/g, '_')}.xlsx`);
+            showToast("Hasil analisis berhasil diekspor ke Excel (.xlsx)!");
+        }
+
+        function exportCurrentDataToCSV() {
+            const player = document.getElementById('metaPlayerName').value || 'Atlet';
+            const header = ["Teknik Gerak"];
+            for (let s = 0; s < numSets; s++) {
+                header.push(`Set ${s + 1} Dapet`, `Set ${s + 1} Gagal`);
+            }
+            header.push("Total Attempt", "Total Dapet", "Total Gagal", "Success Rate (%)");
+
+            const rows = [header.join(",")];
+            matchData.forEach(item => {
+                let totD = 0, totG = 0;
+                const cols = [`"${item.name}"`];
+                item.sets.forEach(s => {
+                    cols.push(s.d, s.g);
+                    totD += s.d;
+                    totG += s.g;
+                });
+                const att = totD + totG;
+                const pct = att > 0 ? ((totD / att) * 100).toFixed(1) : 0;
+                cols.push(att, totD, totG, pct);
+                rows.push(cols.join(","));
+            });
+
+            const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Analisis_Teknik_${player.replace(/\s+/g, '_')}.csv`;
+            link.click();
+            showToast("Hasil analisis berhasil diekspor ke CSV!");
+        }
+
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('uploadFileNameStatus').innerText = `File dipilih: ${file.name}`;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                    // Parse rows looking for technique names & numeric set pairs
+                    const parsedTechniques = [];
+                    let detectedSets = 3;
+
+                    for (let r = 0; r < jsonRows.length; r++) {
+                        const row = jsonRows[r];
+                        if (!row || row.length < 3) continue;
+                        const label = String(row[0] || '').trim();
+                        if (!label || /teknik|gerakan|total|set|waktu|nama|event/i.test(label)) continue;
+
+                        // Extract numeric columns after label
+                        const nums = [];
+                        for (let c = 1; c < row.length; c++) {
+                            const val = parseInt(row[c]);
+                            if (!isNaN(val)) nums.push(val);
+                            else if (row[c] === '' || row[c] === null || row[c] === undefined) nums.push(0);
+                        }
+
+                        if (nums.length >= 2) {
+                            const pairsCount = Math.min(5, Math.max(3, Math.floor(nums.length / 2)));
+                            detectedSets = Math.max(detectedSets, pairsCount);
+                            const setsArr = [];
+                            for (let s = 0; s < pairsCount; s++) {
+                                setsArr.push({
+                                    d: nums[s * 2] || 0,
+                                    g: nums[s * 2 + 1] || 0
+                                });
+                            }
+                            parsedTechniques.push({ name: label, sets: setsArr });
+                        }
+                    }
+
+                    if (parsedTechniques.length === 0) {
+                        showToast("Format tabel Excel tidak dikenali. Gunakan Template Excel yang tersedia.", true);
+                        return;
+                    }
+
+                    // Normalize set counts across all parsed rows
+                    numSets = detectedSets;
+                    parsedTechniques.forEach(t => {
+                        while (t.sets.length < numSets) t.sets.push({ d: 0, g: 0 });
+                    });
+                    while (setTimes.length < numSets) {
+                        setTimes.push({ start: "12:00", end: "12:25" });
+                    }
+
+                    matchData = parsedTechniques;
+                    renderSetDurationCards();
+                    renderAllInputViews();
+                    calculateTimeDurations();
+                    calculateAll();
+                    switchInputMode('excelMode');
+                    showToast(`Berhasil mengimpor ${parsedTechniques.length} teknik dari "${file.name}"!`);
+                } catch (err) {
+                    console.error(err);
+                    showToast("Gagal membaca file Excel/CSV. Pastikan file tidak rusak.", true);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // COURT VECTOR MAP FUNCTIONS
+        function setShotStatus(status) {
+            currentShotStatus = status;
+            const bD = document.getElementById('btnStatusDapet');
+            const bG = document.getElementById('btnStatusGagal');
+            if(status === 'DAPET') {
+                bD.className = "py-2 text-xs font-bold rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-700 flex items-center justify-center gap-1";
+                bG.className = "py-2 text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 text-slate-600 flex items-center justify-center gap-1";
+            } else {
+                bG.className = "py-2 text-xs font-bold rounded-lg border border-rose-500 bg-rose-50 text-rose-700 flex items-center justify-center gap-1";
+                bD.className = "py-2 text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 text-slate-600 flex items-center justify-center gap-1";
+            }
+        }
+
+        function drawShotVectorFromPanel() {
+            const tech = document.getElementById('vectorTechType').value;
+            const zone = document.getElementById('vectorOriginZone').value;
+            const dir = document.getElementById('vectorDirection').value;
+            const setFilterVal = document.getElementById('vectorSetFilter').value;
+            const shotSet = setFilterVal === 'ALL' ? (activeLiveSet + 1) : parseInt(setFilterVal);
+
+            // Target mapping % relative to canvas width/height
+            let targetX = 80, targetY = 50;
+            if (dir === 'cross') { targetX = 85; targetY = 85; }
+            else if (dir === 'sharp_cross') { targetX = 60; targetY = 85; }
+            else if (dir === 'line') { targetX = 90; targetY = 15; }
+            else if (dir === 'short_drop') { targetX = 58; targetY = 45; }
+
+            shotVectors.push({
+                id: Date.now(),
+                set: shotSet,
+                tech: tech,
+                from: zone,
+                toX: targetX,
+                toY: targetY,
+                status: currentShotStatus
+            });
+
+            renderCourtVectors();
+            showToast(`Vektor ${tech} (Set ${shotSet}) berhasil ditambahkan ke lapangan.`);
+        }
+
+        function addRandomShot() {
+            const zones = ['Z4', 'Z3', 'Z2', 'Z1', 'Z5'];
+            const techs = ['Smash', 'Servis', 'Tip'];
+            const z = zones[Math.floor(Math.random() * zones.length)];
+            const t = techs[Math.floor(Math.random() * techs.length)];
+            const st = Math.random() > 0.3 ? 'DAPET' : 'GAGAL';
+            const randSet = Math.floor(Math.random() * numSets) + 1;
+
+            shotVectors.push({
+                id: Date.now(),
+                set: randSet,
+                tech: t,
+                from: z,
+                toX: 55 + Math.random() * 40,
+                toY: 10 + Math.random() * 80,
+                status: st
+            });
+            renderCourtVectors();
+        }
+
+        function clearShotVectors() {
+            shotVectors = [];
+            renderCourtVectors();
+        }
+
+        function renderCourtVectors() {
+            const svg = document.getElementById('courtSvgLayer');
+            if(!svg) return;
+            svg.innerHTML = '';
+
+            const filterSet = document.getElementById('vectorSetFilter')?.value || 'ALL';
+
+            // Marker definitions for arrowheads
+            svg.innerHTML = `
+                <defs>
+                    <marker id="arrow-dapet" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981" />
+                    </marker>
+                    <marker id="arrow-gagal" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#f43f5e" />
+                    </marker>
+                </defs>
+            `;
+
+            // Coordinates for zones on Shena's side (%)
+            const zoneCoords = {
+                'Z5': { x: 10, y: 20 },
+                'Z6': { x: 10, y: 50 },
+                'Z1': { x: 10, y: 80 },
+                'Z4': { x: 30, y: 20 },
+                'Z3': { x: 30, y: 50 },
+                'Z2': { x: 30, y: 80 }
+            };
+
+            const logContainer = document.getElementById('shotVectorLog');
+            if(logContainer) logContainer.innerHTML = '';
+
+            const filteredVectors = shotVectors.filter(v => filterSet === 'ALL' || String(v.set) === String(filterSet));
+
+            filteredVectors.forEach((v, index) => {
+                const origin = zoneCoords[v.from] || { x: 20, y: 50 };
+                const isDapet = v.status === 'DAPET';
+                const color = isDapet ? '#10b981' : '#f43f5e';
+                const markerId = isDapet ? 'url(#arrow-dapet)' : 'url(#arrow-gagal)';
+
+                // Draw SVG Line Vector
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', `${origin.x}%`);
+                line.setAttribute('y1', `${origin.y}%`);
+                line.setAttribute('x2', `${v.toX}%`);
+                line.setAttribute('y2', `${v.toY}%`);
+                line.setAttribute('stroke', color);
+                line.setAttribute('stroke-width', '2.5');
+                line.setAttribute('stroke-dasharray', isDapet ? 'none' : '4 2');
+                line.setAttribute('marker-end', markerId);
+                svg.appendChild(line);
+
+                // Origin Circle Marker
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', `${origin.x}%`);
+                circle.setAttribute('cy', `${origin.y}%`);
+                circle.setAttribute('r', '4');
+                circle.setAttribute('fill', '#f59e0b');
+                circle.setAttribute('stroke', '#ffffff');
+                circle.setAttribute('stroke-width', '1');
+                svg.appendChild(circle);
+
+                // Add to Side Control Log
+                if(logContainer) {
+                    const item = document.createElement('div');
+                    item.className = `p-1.5 rounded border flex justify-between items-center ${isDapet ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`;
+                    item.innerHTML = `
+                        <span>#${index+1} [S${v.set}] ${v.tech} (${v.from})</span>
+                        <span class="font-bold">${v.status}</span>
+                    `;
+                    logContainer.appendChild(item);
+                }
+            });
+        }
+
+        // Render Charts (Mendukung N-Set secara dinamis)
+        function updateCharts() {
+            const labels = matchData.map(d => d.name);
+            const successData = matchData.map(d => d.sets.reduce((sum, s) => sum + s.d, 0));
+            const errorData = matchData.map(d => d.sets.reduce((sum, s) => sum + s.g, 0));
+            const successRates = matchData.map((d, idx) => {
+                const total = successData[idx] + errorData[idx];
+                return total > 0 ? parseFloat(((successData[idx] / total) * 100).toFixed(1)) : 0;
+            });
+            const efficiencies = matchData.map((d, idx) => {
+                const total = successData[idx] + errorData[idx];
+                const net = successData[idx] - errorData[idx];
+                return total > 0 ? parseFloat((net / total).toFixed(2)) : 0;
+            });
+
+            // 1. BAR CHART
+            if (barChart) barChart.destroy();
+            const ctxBar = document.getElementById('barChartTechnique').getContext('2d');
+            barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Dapet (Berhasil)', data: successData, backgroundColor: '#10b981', borderRadius: 6 },
+                        { label: 'Gagal (Error)', data: errorData, backgroundColor: '#f43f5e', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // 2. RADAR CHART
+            if (radarChart) radarChart.destroy();
+            const ctxRadar = document.getElementById('radarChartSkill').getContext('2d');
+            radarChart = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Success Rate (%)',
+                        data: successRates,
+                        backgroundColor: 'rgba(59, 130, 246, 0.25)',
+                        borderColor: '#2563eb',
+                        pointBackgroundColor: '#1d4ed8'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { r: { min: 0, max: 100 } }
+                }
+            });
+
+            // 3. LINE CHART TREN (Dinamis 1..numSets)
+            if (lineChart) lineChart.destroy();
+            const lineColors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'];
+            const setDatasets = [];
+            for (let s = 0; s < numSets; s++) {
+                setDatasets.push({
+                    label: `Set ${s + 1}`,
+                    data: matchData.map(d => d.sets[s]?.d || 0),
+                    borderColor: lineColors[s % lineColors.length],
+                    tension: 0.3
+                });
+            }
+            const ctxLine = document.getElementById('lineChartSetTrend').getContext('2d');
+            lineChart = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: setDatasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 4. EFFICIENCY CHART
+            if (efficiencyChart) efficiencyChart.destroy();
+            const ctxEff = document.getElementById('efficiencyIndexChart').getContext('2d');
+            efficiencyChart = new Chart(ctxEff, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Indeks Efisiensi (-1.0 s/d +1.0)',
+                        data: efficiencies,
+                        backgroundColor: efficiencies.map(val => val >= 0.2 ? '#10b981' : (val >= 0 ? '#3b82f6' : '#f43f5e')),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { min: -1.0, max: 1.0 } }
+                }
+            });
+        }
+
+        // Generate Report Insights
+        function generateReportSummary() {
+            let bestTech = { name: '-', pct: -1 };
+            let worstTech = { name: '-', pct: 999 };
+            let setTotals = Array(numSets).fill(0);
+
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+
+            matchData.forEach(item => {
+                let totD = 0, totG = 0;
+                item.sets.forEach((sObj, sIdx) => {
+                    totD += sObj.d;
+                    totG += sObj.g;
+                    setTotals[sIdx] += sObj.d;
+                });
+
+                const totAtt = totD + totG;
+                const pct = totAtt > 0 ? (totD / totAtt * 100) : 0;
+                const eff = totAtt > 0 ? ((totD - totG) / totAtt) : 0;
+
+                if (totAtt > 0) {
+                    if (pct > bestTech.pct) bestTech = { name: item.name, pct: pct };
+                    if (pct < worstTech.pct) worstTech = { name: item.name, pct: pct };
+                }
+
+                let note = "Pertahankan konsistensi latihan.";
+                if (/servis/i.test(item.name)) note = pct >= 80 ? "Sangat akurat, pertahankan variasi float/jump." : "Tingkatkan konsistensi bola masuk.";
+                else if (/receive|resive/i.test(item.name)) note = pct >= 50 ? "Passing bola terkontrol baik ke setter." : "Perbaiki footwork & antisipasi spin.";
+                else if (/smash/i.test(item.name)) note = pct >= 45 ? "Serangan efektif menembus blok lawan." : "Variasikan arah cross-court & down the line.";
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-slate-800">${item.name}</td>
+                    <td class="p-3 text-center">${totAtt}</td>
+                    <td class="p-3 text-center text-emerald-600 font-semibold">${totD}</td>
+                    <td class="p-3 text-center text-rose-600 font-semibold">${totG}</td>
+                    <td class="p-3 text-center font-bold">${pct.toFixed(1)}%</td>
+                    <td class="p-3 text-center font-bold ${eff >= 0 ? 'text-emerald-600':'text-rose-600'}">${eff.toFixed(2)}</td>
+                    <td class="p-3 text-slate-600 italic">${note}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('bestTechniqueText').innerText = bestTech.pct === -1 ? '-' : `${bestTech.name} (${bestTech.pct.toFixed(1)}%)`;
+            document.getElementById('worstTechniqueText').innerText = worstTech.pct === 999 ? '-' : `${worstTech.name} (${worstTech.pct.toFixed(1)}%)`;
+
+            let bestSetIdx = 0;
+            let maxSetVal = setTotals[0] || 0;
+            for (let s = 1; s < numSets; s++) {
+                if (setTotals[s] > maxSetVal) {
+                    bestSetIdx = s;
+                    maxSetVal = setTotals[s];
+                }
+            }
+            document.getElementById('bestSetText').innerText = `Set ${bestSetIdx + 1} (${maxSetVal} Poin)`;
+        }
+    </script>
+</body>
+</html>
